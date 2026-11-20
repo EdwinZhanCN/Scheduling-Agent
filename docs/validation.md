@@ -16,6 +16,10 @@ This record describes a local MVP verified on macOS/arm64, Node 25.9.0, pnpm 11.
 | Secret boundary        | Exact supplied-key scan found no key in source, scripts, tests, documentation or either build. Client chunks contain no provider URL, API-key variable, Authorization header or SQLite package reference. Local secrets/data/artifacts are ignored by Git |
 | Visual review          | Desktop calendar/proposal, tasks, preferences and 390px mobile drawer screenshots were rendered and inspected                                                                                                                                             |
 
+## Preference eligibility A/B — 2026-11-06
+
+`scripts/eligibility-experiment.ts` compares relevance-only ranking (A) with the same ranking after the eligibility rule (B), using six constructed snapshots in `scripts/fixtures/eligibility-2026.ts`. DeepSeek then answers each question from the top three records of each condition: 24 real calls, temperature 0, two repeats. Run `eligibility-2026-11-06T16-16-14.672Z`: all 12 pre-registered top-ID predictions held. Records that should not be used reached A's top three in 6/6 cases and B's in 0/6. A's answers adopted a teammate's, an ownerless and an archived record (C3–C5). B answered C1–C4 correctly but **falsely excluded the valid P2 in C5**: an archived replacement still supersedes its predecessor, and archiving cannot express "entered in error". A dated "is X still my preference?" question (C5b) is also emptied by the weekday filter. Ownerless records are reported as `wrong_owner`. These are recorded findings; the rule is unchanged.
+
 The final real-API fixtures are synthetic. The 18-case report covers feasible requests, Chinese input, missing duration/date, hard/soft preferences, supersession, conflicting preferences, unknown event identity, an attempted immediate write, grounded summarization, past dates, ambiguous clock times, recurrence clarification, create/move/delete approval, clarification continuation and task persistence. Every scheduling model call alone leaves the event table unchanged.
 
 ## Failures retained and repaired

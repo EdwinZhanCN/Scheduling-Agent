@@ -2,7 +2,22 @@ import { Temporal } from 'temporal-polyfill'
 import type { Evidence, Preference } from './contracts'
 
 function tokens(text: string): Set<string> {
-  return new Set(text.toLowerCase().match(/[a-z0-9]+|[\u3400-\u9fff]/g) ?? [])
+  return new Set(text.toLowerCase().match(/[a-z0-9]+|[㐀-鿿]/g) ?? [])
+}
+
+export function lexicalScore(query: string, text: string) {
+  const q = tokens(query)
+  return [...tokens(text)].filter((token) => q.has(token)).length
+}
+
+/** Relevance ranking alone, with no eligibility check. Ties break by ID. */
+export function rankByRelevance<T extends { id: string; text: string }>(
+  records: T[],
+  query: string,
+) {
+  return records
+    .map((record) => ({ record, score: lexicalScore(query, record.text) }))
+    .sort((a, b) => b.score - a.score || a.record.id.localeCompare(b.record.id))
 }
 
 export function retrievePreferences(
@@ -39,15 +54,12 @@ export function retrievePreferences(
     if (reason) excluded.push({ id: p.id, text: p.text, reason })
     else eligible.push(p)
   }
-  const q = tokens(query)
-  const score = (p: Preference) =>
-    [...tokens(p.text)].filter((token) => q.has(token)).length
-  eligible.sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))
+  const ranked = rankByRelevance(eligible, query).map(({ record }) => record)
   // Never truncate hard constraints based on relevance. All applicable rules are enforced.
   return {
-    eligible,
+    eligible: ranked,
     excluded,
-    supporting: eligible.map((p) => ({
+    supporting: ranked.map((p) => ({
       id: p.id,
       text: p.text,
       reason: p.kind,
