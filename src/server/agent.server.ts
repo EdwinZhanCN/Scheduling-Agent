@@ -12,7 +12,6 @@ import {
 import type {
   AgentStep,
   AgentToolName,
-  Interpretation,
   JsonObject,
   Snapshot,
 } from '../domain/contracts'
@@ -20,6 +19,7 @@ import { freeWindows } from '../domain/planner'
 import { retrievePreferences } from '../domain/retrieval'
 import { localDate, localTime } from '../domain/time'
 import { metadataGuide, modelConfigured } from './provider.server'
+import type { Interpreter } from './provider.server'
 
 /** Everything one agent run may observe or do. `submit` is the only effect, and it only drafts. */
 export type AgentRun = {
@@ -36,12 +36,7 @@ export type AgentRunner = (
   run: AgentRun,
 ) => Promise<{ reply: string; steps: AgentStep[] }>
 
-/** A model-free runner: an interpreter's output is submitted directly. Used by deterministic tests and replays. */
-export type Interpreter = (
-  request: string,
-  state: Snapshot,
-  now: string,
-) => Promise<Interpretation>
+/** Submits a single-call interpreter's output directly: deterministic tests, replays and interpreter evaluations. */
 export const interpreterRunner =
   (interpret: Interpreter): AgentRunner =>
   async (run) => {

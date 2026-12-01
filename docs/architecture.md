@@ -9,7 +9,7 @@
 | `src/server/functions.ts`       | Validated TanStack Start server functions; the only browser entry to application services |
 | `src/server/service.server.ts`  | Request lifecycle, clarification context, submission handling and proposal creation       |
 | `src/server/agent.server.ts`    | pi agent runtime: DeepSeek model, read-only tools, one drafting tool, streamed events     |
-| `src/server/provider.server.ts` | Server-only environment configuration and DeepSeek JSON task analysis                     |
+| `src/server/provider.server.ts` | Environment configuration, single-call JSON interpreter contract and task analysis        |
 | `src/server/store.server.ts`    | SQLite migration, persisted state and atomic approval/rejection                           |
 | `src/domain/contracts.ts`       | Shared runtime schemas and serializable domain types                                      |
 | `src/domain/planner.ts`         | Request grounding guards, deterministic time search, free windows and hard checks         |
@@ -40,7 +40,7 @@ For preference questions, the server returns current applicable and excluded rec
 
 Instants are stored in UTC with an explicit calendar timezone. FullCalendar receives wall times projected into that named zone, so the displayed schedule does not depend on the browser's system timezone. A future timezone change invalidates pending proposals. Existing confirmed instants remain unchanged.
 
-Drizzle remains installed from the scaffold but is not the runtime data-access path; the unused `pi-coding-agent` scaffold dependency was removed. The chat path uses `pi-agent-core`/`pi-ai` with only the three tools above; adding autonomous write tools would violate the review boundary. Task analysis still uses a direct JSON-mode request. See [the pi agent decision](../.agents/decisions/2026-12-01-pi-agent-streaming.md).
+Drizzle remains installed from the scaffold but is not the runtime data-access path; the unused `pi-coding-agent` scaffold dependency was removed. The chat path uses `pi-agent-core`/`pi-ai` with only the three tools above; adding autonomous write tools would violate the review boundary. Task analysis still uses a direct JSON-mode request. `createInterpreter`/`interpret` keep the single-call interpretation contract that `scripts/csci4150-readiness.ts` uses to compare hosted, rule-based and local interpreters through `interpreterRunner`; the chat path does not call it. The agent prompt repeats the same interpretation rules, so change both together. See [the pi agent decision](../.agents/decisions/2026-12-01-pi-agent-streaming.md).
 
 ## Verification
 
