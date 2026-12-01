@@ -2,7 +2,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { Store } from '../src/server/store.server'
 import { SchedulingService } from '../src/server/service.server'
-import { analyzeTask, interpret } from '../src/server/provider.server'
+import { analyzeTask } from '../src/server/provider.server'
+import { recordingRunner } from './recording-runner'
 import type { PreferenceInput, Snapshot } from '../src/domain/contracts'
 
 const now = '2026-11-15T12:00:00Z'
@@ -169,30 +170,10 @@ let callCount = 0
 function service(store: Store, id: string) {
   return new SchedulingService(
     store,
-    async (request, state, referenceNow) => {
-      const start = Date.now()
+    recordingRunner((record) => {
       callCount++
-      try {
-        const response = await interpret(request, state, referenceNow)
-        records.push({
-          id,
-          request,
-          inputState: state,
-          referenceNow,
-          response,
-          latencyMs: Date.now() - start,
-        })
-        return response
-      } catch (error) {
-        records.push({
-          id,
-          request,
-          error: error instanceof Error ? error.message : 'error',
-          latencyMs: Date.now() - start,
-        })
-        throw error
-      }
-    },
+      records.push({ id, ...record })
+    }),
     () => now,
   )
 }

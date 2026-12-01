@@ -7,6 +7,8 @@ import {
   taskInputSchema,
 } from '../domain/contracts'
 import type {
+  ChatEvent,
+  JsonObject,
   Message,
   Metadata,
   Result,
@@ -15,9 +17,10 @@ import type {
 } from '../domain/contracts'
 import { complexity, plan } from '../domain/planner'
 import { retrievePreferences } from '../domain/retrieval'
-import { localDate } from '../domain/time'
-import { analyzeTask, interpret, modelConfigured } from './provider.server'
-import type { Interpreter } from './provider.server'
+import { localDate, localTime } from '../domain/time'
+import { createPiRunner } from './agent.server'
+import type { AgentRunner } from './agent.server'
+import { analyzeTask, modelConfigured } from './provider.server'
 import { getStore } from './store.server'
 import type { Store } from './store.server'
 
@@ -43,7 +46,7 @@ export class SchedulingService {
   private busy = false
   constructor(
     readonly store: Store,
-    private interpreter: Interpreter = interpret,
+    private runner: AgentRunner = createPiRunner(),
     private now = () => new Date().toISOString(),
   ) {}
   snapshot(): Snapshot {
@@ -53,6 +56,7 @@ export class SchedulingService {
     text: string,
     taskId: string | null = null,
     continueContext = true,
+    emit: (event: ChatEvent) => void = () => {},
   ) {
     if (this.busy) throw new DomainError('request_in_progress')
     this.busy = true
@@ -75,7 +79,7 @@ export class SchedulingService {
       ]
       const request = requestTurns.join('\nFollow-up: ')
       if (request.length > 18000) throw new DomainError('conversation_too_long')
-      this.store.addMessage({
+      const userMessage: Message = {
         id: randomUUID(),
         role: 'user',
         text,
@@ -85,12 +89,27 @@ export class SchedulingService {
         requestContext: request,
         requestTurns,
         createdAt: now,
+      }
+      this.store.addMessage(userMessage)
+      emit({ type: 'accepted', message: userMessage })
+      const reply = (
+        fields: Pick<Message, 'kind' | 'codes' | 'text'> &
+          Partial<Pick<Message, 'proposalId' | 'evidence'>>,
+      ): Message => ({
+        id: randomUUID(),
+        role: 'assistant',
+        proposalId: null,
+        requestContext: request,
+        createdAt: this.now(),
+        ...fields,
       })
-      let output: Message
-      try {
-        const input = interpretationSchema.parse(
-          await this.interpreter(request, state, now),
-        )
+      let output: Message | null = null
+      const local = (value: string) =>
+        `${localDate(value, state.settings.timezone)} ${localTime(value, state.settings.timezone)}`
+      // The only path from model output to persisted state: validate, plan deterministically, draft.
+      const submit = (raw: unknown): JsonObject => {
+        if (output) throw new DomainError('already_submitted')
+        const input = interpretationSchema.parse(raw)
         if (input.intent === 'preference') {
           const evidence = retrievePreferences(
             state.preferences,
@@ -98,117 +117,120 @@ export class SchedulingService {
             request,
             Boolean(input.date),
           )
-          output = {
-            id: randomUUID(),
-            role: 'assistant',
+          const code = evidence.supporting.length
+            ? 'current_preferences'
+            : 'no_preferences'
+          output = reply({
             text: '',
             kind: 'summary',
-            proposalId: null,
-            codes: [
-              evidence.supporting.length
-                ? 'current_preferences'
-                : 'no_preferences',
-            ],
+            codes: [code],
             evidence: {
               supporting: evidence.supporting,
               excluded: evidence.excluded,
             },
-            requestContext: request,
-            createdAt: this.now(),
-          }
-        } else if (input.intent === 'summarize') {
+          })
+          return JSON.parse(
+            JSON.stringify({ result: code, ...output.evidence }),
+          ) as JsonObject
+        }
+        if (input.intent === 'summarize') {
           const grade = complexity(input.metadata, request)
-          output = {
-            id: randomUUID(),
-            role: 'assistant',
+          output = reply({
             text: input.metadata.summary,
             kind: 'summary',
-            proposalId: null,
             codes: [
               `complexity_${grade}`,
               ...input.metadata.tags.map((t) => `tag_${t}`),
             ],
-            requestContext: request,
-            createdAt: this.now(),
-          }
-        } else if (input.intent === 'clarify') {
-          output = {
-            id: randomUUID(),
-            role: 'assistant',
-            text: input.clarification || '',
-            kind: 'clarify',
-            proposalId: null,
-            codes: ['needs_details'],
-            requestContext: request,
-            createdAt: this.now(),
-          }
-        } else {
-          // Read fresh calendar data after the network call; model latency must not hide concurrent edits.
-          const fresh = this.snapshot()
-          if (fresh.settingsRevision !== state.settingsRevision)
-            throw new DomainError('context_changed')
-          const result = plan(
-            input,
-            request,
-            { ...fresh, now: this.now() },
-            requestTurns,
-          )
-          if (!result.ok)
-            output = {
-              id: randomUUID(),
-              role: 'assistant',
-              text: '',
-              kind: 'clarify',
-              proposalId: null,
-              codes: result.codes,
-              requestContext: request,
-              createdAt: this.now(),
-            }
-          else {
-            const id = randomUUID()
-            this.store.addProposal({
-              ...result.draft,
-              before:
-                fresh.events.find(
-                  (event) => event.id === result.draft.eventId,
-                ) || null,
-              id,
-              status: 'pending',
-              taskId,
-              request,
-              explanation: input.metadata.summary,
-              settingsRevision: fresh.settingsRevision,
-              createdAt: this.now(),
-              resolvedAt: null,
-              issues: [],
-            })
-            output = {
-              id: randomUUID(),
-              role: 'assistant',
-              text: input.metadata.summary,
-              kind: 'proposal',
-              proposalId: id,
-              codes: [],
-              requestContext: request,
-              createdAt: this.now(),
-            }
+          })
+          return {
+            result: 'summary',
+            complexity: grade,
+            tags: input.metadata.tags,
           }
         }
+        if (input.intent === 'clarify') {
+          output = reply({
+            text: input.clarification || '',
+            kind: 'clarify',
+            codes: ['needs_details'],
+          })
+          return {
+            result: 'clarification_needed',
+            question: input.clarification,
+          }
+        }
+        // Read fresh calendar data after the network call; model latency must not hide concurrent edits.
+        const fresh = this.snapshot()
+        if (fresh.settingsRevision !== state.settingsRevision)
+          throw new DomainError('context_changed')
+        const result = plan(
+          input,
+          request,
+          { ...fresh, now: this.now() },
+          requestTurns,
+        )
+        if (!result.ok) {
+          output = reply({ text: '', kind: 'clarify', codes: result.codes })
+          return { result: 'no_proposal', codes: result.codes }
+        }
+        const id = randomUUID()
+        this.store.addProposal({
+          ...result.draft,
+          before:
+            fresh.events.find((event) => event.id === result.draft.eventId) ||
+            null,
+          id,
+          status: 'pending',
+          taskId,
+          request,
+          explanation: input.metadata.summary,
+          settingsRevision: fresh.settingsRevision,
+          createdAt: this.now(),
+          resolvedAt: null,
+          issues: [],
+        })
+        output = reply({
+          text: input.metadata.summary,
+          kind: 'proposal',
+          codes: [],
+          proposalId: id,
+        })
+        return {
+          result: 'pending_proposal_awaiting_user_approval',
+          operation: result.draft.operation,
+          title: result.draft.title,
+          start: local(result.draft.start),
+          end: local(result.draft.end),
+          timezone: result.draft.timezone,
+        }
+      }
+      let final: Message
+      try {
+        const run = await this.runner({
+          request,
+          state,
+          now,
+          submit,
+          emit: (event) => emit(event),
+        })
+        const decided = output as Message | null
+        if (!decided) throw new DomainError('invalid_model_output')
+        final = {
+          ...decided,
+          text: run.reply || decided.text,
+          ...(run.steps.length ? { steps: run.steps } : {}),
+        }
       } catch (error) {
-        output = {
-          id: randomUUID(),
-          role: 'assistant',
+        final = reply({
           text: '',
           kind: 'error',
-          proposalId: null,
           codes: [
             error instanceof DomainError ? error.code : 'invalid_model_output',
           ],
-          requestContext: request,
-          createdAt: this.now(),
-        }
+        })
       }
-      this.store.addMessage({ ...output, requestTurns })
+      this.store.addMessage({ ...final, requestTurns })
       return this.snapshot()
     } finally {
       this.busy = false
@@ -247,6 +269,38 @@ export class SchedulingService {
     this.store.addTask(task)
     return this.snapshot()
   }
+}
+
+/** Bridges the callback-based chat run to an async iterable the server function can stream. */
+export async function* chatStream(
+  service: SchedulingService,
+  text: string,
+  taskId: string | null,
+  continueContext: boolean,
+): AsyncGenerator<ChatEvent> {
+  const queue: ChatEvent[] = []
+  const status = { finished: false }
+  let wake: (() => void) | null = null
+  const push = (event: ChatEvent) => {
+    queue.push(event)
+    wake?.()
+    wake = null
+  }
+  const run = safe(() =>
+    service.chat(text, taskId, continueContext, push),
+  ).then((result) => {
+    push(
+      result.ok
+        ? { type: 'done', snapshot: result.value }
+        : { type: 'failed', code: result.code },
+    )
+    status.finished = true
+  })
+  while (queue.length || !status.finished) {
+    if (queue.length) yield queue.shift()!
+    else await new Promise<void>((resolve) => (wake = resolve))
+  }
+  await run
 }
 
 let service: SchedulingService | undefined

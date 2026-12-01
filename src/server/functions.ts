@@ -5,12 +5,13 @@ import {
   settingsSchema,
   taskInputSchema,
 } from '../domain/contracts'
-import { getService, safe } from './service.server'
+import { chatStream, getService, safe } from './service.server'
 
 export const getWorkspace = createServerFn({ method: 'GET' }).handler(() =>
   safe(() => getService().snapshot()),
 )
-export const sendRequest = createServerFn({ method: 'POST' })
+/** Streams one agent run: accepted user message, reply text deltas, tool steps, then the snapshot. */
+export const streamRequest = createServerFn({ method: 'POST' })
   .validator(
     z
       .object({
@@ -20,9 +21,14 @@ export const sendRequest = createServerFn({ method: 'POST' })
       })
       .strict(),
   )
-  .handler(({ data }) =>
-    safe(() => getService().chat(data.text, data.taskId, data.continueContext)),
-  )
+  .handler(async function* ({ data }) {
+    yield* chatStream(
+      getService(),
+      data.text,
+      data.taskId,
+      data.continueContext,
+    )
+  })
 export const resolveProposal = createServerFn({ method: 'POST' })
   .validator(
     z

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Store } from './store.server'
 import { SchedulingService } from './service.server'
+import { interpreterRunner } from './agent.server'
 import { DomainError, defaultSettings } from '../domain/contracts'
 import type { Interpretation } from '../domain/contracts'
 import { instant } from '../domain/time'
@@ -46,7 +47,7 @@ function setup(output = extracted(), path = ':memory:') {
   stores.push(store)
   const service = new SchedulingService(
     store,
-    async () => output,
+    interpreterRunner(async () => output),
     () => now,
   )
   return { store, service }
@@ -64,7 +65,9 @@ describe('proposal transaction boundary', () => {
     store.saveSettings({ ...defaultSettings, timezone: 'America/Los_Angeles' })
     const deletion = new SchedulingService(
       store,
-      async () => extracted({ intent: 'delete', eventId: event.id }),
+      interpreterRunner(async () =>
+        extracted({ intent: 'delete', eventId: event.id }),
+      ),
       () => now,
     )
     const state = await deletion.chat('Delete Study')
@@ -188,7 +191,7 @@ describe('proposal transaction boundary', () => {
     })
     const moveService = new SchedulingService(
       store,
-      async () => moved,
+      interpreterRunner(async () => moved),
       () => now,
     )
     const moveState = await moveService.chat(`Move Study on ${date} at 10:00`)
@@ -200,7 +203,9 @@ describe('proposal transaction boundary', () => {
     expect(store.snapshot().proposals.at(-1)?.before?.start).toBe(event.start)
     const deleteService = new SchedulingService(
       store,
-      async () => extracted({ intent: 'delete', eventId: event.id }),
+      interpreterRunner(async () =>
+        extracted({ intent: 'delete', eventId: event.id }),
+      ),
       () => now,
     )
     const deletion = await deleteService.chat('Delete Study')
@@ -215,7 +220,9 @@ describe('proposal transaction boundary', () => {
     const event = store.snapshot().events[0]
     const mover = new SchedulingService(
       store,
-      async () => extracted({ intent: 'move', eventId: event.id }),
+      interpreterRunner(async () =>
+        extracted({ intent: 'move', eventId: event.id }),
+      ),
       () => now,
     )
     await mover.chat(request)
@@ -280,9 +287,9 @@ describe('model integration failure boundaries', () => {
     const { store } = setup()
     const service = new SchedulingService(
       store,
-      async () => {
+      interpreterRunner(async () => {
         throw new DomainError('model_unavailable')
-      },
+      }),
       () => now,
     )
     const state = await service.chat(request)
@@ -294,7 +301,7 @@ describe('model integration failure boundaries', () => {
     const { store } = setup()
     const service = new SchedulingService(
       store,
-      async () => ({ ...extracted(), date: '2026-99-99' }),
+      interpreterRunner(async () => ({ ...extracted(), date: '2026-99-99' })),
       () => now,
     )
     expect((await service.chat(request)).messages.at(-1)?.kind).toBe('error')
@@ -304,10 +311,10 @@ describe('model integration failure boundaries', () => {
     const seen: string[] = []
     const service = new SchedulingService(
       store,
-      async (text) => {
+      interpreterRunner(async (text) => {
         seen.push(text)
         return extracted({ intent: 'clarify' })
-      },
+      }),
       () => now,
     )
     await service.chat('First request')
@@ -319,10 +326,10 @@ describe('model integration failure boundaries', () => {
     const seen: string[] = []
     const service = new SchedulingService(
       store,
-      async (text) => {
+      interpreterRunner(async (text) => {
         seen.push(text)
         return extracted({ intent: 'clarify' })
-      },
+      }),
       () => now,
     )
     await service.chat('Schedule study tomorrow')
@@ -364,7 +371,7 @@ describe('model integration failure boundaries', () => {
       })
       const service = new SchedulingService(
         store,
-        async () => extraction,
+        interpreterRunner(async () => extraction),
         () => now,
       )
       expect((await service.chat(first)).messages.at(-1)?.kind).toBe('clarify')
@@ -372,11 +379,11 @@ describe('model integration failure boundaries', () => {
       store = new Store(path)
       const next = new SchedulingService(
         store,
-        async () => ({
+        interpreterRunner(async () => ({
           ...extraction,
           durationMinutes: 10,
           spans: { ...extraction.spans, durationMinutes: '10 minutes' },
-        }),
+        })),
         () => now,
       )
       const state = await next.chat('Change the duration to 10 minutes.')
@@ -439,7 +446,7 @@ describe('model integration failure boundaries', () => {
     )
     const service = new SchedulingService(
       store,
-      async () => extracted({ intent: 'preference' }),
+      interpreterRunner(async () => extracted({ intent: 'preference' })),
       () => now,
     )
     const state = await service.chat(`Preferences on ${date}`)

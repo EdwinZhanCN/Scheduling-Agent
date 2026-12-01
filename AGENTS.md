@@ -13,6 +13,8 @@ This is the minimal entry point for coding agents working in the Scheduling Agen
 ## Repository map
 
 - `src/routes/`: TanStack Start file routes and application entry points.
+- `src/components/ai-elements/`: Copied AI Elements chat components; owned source, so localize any user-facing text through i18n.
+- `src/server/agent.server.ts`: pi agent runtime with read-only tools and the single drafting tool.
 - `src/lib/`: Shared application utilities, including shadcn's `cn` utility.
 - `src/i18n/`: i18next initialization and translation resources in `locales/en.json`.
 - `src/styles.css`: Global styles for Tailwind and shadcn.

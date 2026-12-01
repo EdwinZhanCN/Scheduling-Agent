@@ -3,6 +3,8 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
+@source '../node_modules/streamdown/dist/*.js';
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -39,6 +41,7 @@
   --fc-pulse-border: #e4e4e7;
   --fc-pulse-strong-border: #d4d4d8;
   --fc-pulse-highlight: rgba(24, 24, 27, 0.05);
+  --fc-pulse-now: #ef4444;
 }
 
 .dark {
@@ -112,88 +115,35 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* FullCalendar Customization for Shadcn Pulse Style */
-.calendar-frame .fc {
-  height: 100%;
-  color: var(--foreground);
-  font-family: inherit;
+/* FullCalendar v7 hashes its own class names; style it through theme tokens and our event classes. */
+.calendar-frame {
   font-size: 0.8125rem;
 }
 
-.calendar-frame .fc-view-harness {
-  border-radius: inherit;
-}
-
-.calendar-frame .fc-col-header-cell {
-  background: transparent;
-  font-weight: 500;
-  padding: 0.5rem 0;
-  color: var(--muted-foreground);
-  border-color: var(--border);
-  font-size: 0.75rem;
-}
-
-.calendar-frame .fc-timegrid-slot-label {
-  color: var(--muted-foreground);
-  font-size: 0.6875rem;
-  font-weight: 500;
-}
-
-.calendar-frame .fc-timegrid-slot-minor {
-  border-top-color: var(--muted);
-}
-
-.calendar-frame .fc-event {
-  border-radius: 0.375rem;
-  padding: 0.125rem 0.25rem;
-  box-shadow: none;
-  transition: opacity 0.12s ease;
-}
-
-.calendar-frame .fc-event:hover {
-  opacity: 0.92;
-}
-
-/* Calendar Event Categories - Pulse Aesthetic (Black Solid, Soft Pink Pastel, Amber Dashed) */
 .calendar-frame .schedule-event-course {
-  border-color: #18181b !important;
-  color: #ffffff !important;
-  background: #18181b !important;
-  font-weight: 500;
-}
-
-.calendar-frame .schedule-event-personal {
-  border-color: #fecdd3 !important;
-  color: #9f1239 !important;
-  background: #ffe4e6 !important;
+  border-color: var(--fc-pulse-primary) !important;
+  color: var(--fc-pulse-primary-foreground) !important;
+  background: var(--fc-pulse-primary) !important;
+  border-radius: 0.375rem;
   font-weight: 500;
 }
 
 .calendar-frame .schedule-event-proposal {
   border: 1px dashed #f59e0b !important;
   color: #78350f !important;
-  background: #fffbeb !important;
+  background: repeating-linear-gradient(
+    -45deg,
+    #fffbeb,
+    #fffbeb 6px,
+    #fef3c7 6px,
+    #fef3c7 12px
+  ) !important;
+  border-radius: 0.375rem;
   font-weight: 500;
   cursor: pointer;
 }
 
-.calendar-frame .fc-event-main,
-.calendar-frame .fc-event-time,
-.calendar-frame .fc-event-title {
+.calendar-frame .schedule-event-course *,
+.calendar-frame .schedule-event-proposal * {
   color: inherit !important;
-}
-
-/* Clean mobile tweaks for fullcalendar */
-@media (max-width: 640px) {
-  .calendar-frame .fc-col-header-cell {
-    font-size: 0.6875rem;
-    padding: 0.25rem 0;
-  }
-  .calendar-frame .fc-timegrid-slot-label {
-    font-size: 0.625rem;
-  }
-  .calendar-frame .fc-event {
-    padding: 0.0625rem 0.125rem;
-    font-size: 0.6875rem;
-  }
 }

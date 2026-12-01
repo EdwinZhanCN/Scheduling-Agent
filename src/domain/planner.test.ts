@@ -5,7 +5,13 @@ import {
   settingsSchema,
 } from './contracts'
 import type { Event, Interpretation, Metadata, Preference } from './contracts'
-import { complexity, explicitConstraints, plan, validateSlot } from './planner'
+import {
+  complexity,
+  explicitConstraints,
+  freeWindows,
+  plan,
+  validateSlot,
+} from './planner'
 import { retrievePreferences } from './retrieval'
 import { instant } from './time'
 
@@ -66,6 +72,51 @@ const context = {
   preferences: [] as Preference[],
   now,
 }
+
+describe('read-only free windows', () => {
+  it('subtracts events and hard preferences from availability', () => {
+    const event: Event = {
+      id: 'e1',
+      title: 'Class',
+      start: instant(date, '10:00', defaultSettings.timezone),
+      end: instant(date, '11:30', defaultSettings.timezone),
+      timezone: defaultSettings.timezone,
+      taskId: null,
+      version: 1,
+    }
+    const hard: Preference = {
+      id: 'p1',
+      owner: 'local',
+      status: 'active',
+      text: 'Lab',
+      kind: 'hard',
+      days: [1],
+      startTime: '15:00',
+      endTime: '16:00',
+      effectiveFrom: date,
+      expiresOn: null,
+      supersedesId: null,
+      createdAt: now,
+    }
+    expect(
+      freeWindows(date, { ...context, events: [event], preferences: [hard] }),
+    ).toEqual([
+      { start: '09:00', end: '10:00' },
+      { start: '11:30', end: '15:00' },
+      { start: '16:00', end: '18:00' },
+    ])
+    expect(freeWindows(date, context, null)).toEqual([
+      { start: '09:00', end: '18:00' },
+    ])
+    expect(
+      freeWindows(date, { ...context, events: [event] }, 'e1'),
+    ).toHaveLength(1)
+  })
+  it('returns nothing on non-working days or in the past', () => {
+    expect(freeWindows('2026-10-18', context)).toEqual([])
+    expect(freeWindows('2026-10-16', context)).toEqual([])
+  })
+})
 
 describe('hard constraints and request grounding', () => {
   it('rejects the S08 deadline failure even when the slot fits availability', () => {

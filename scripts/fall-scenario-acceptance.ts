@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { Store } from '../src/server/store.server'
 import { SchedulingService } from '../src/server/service.server'
-import { interpret } from '../src/server/provider.server'
+import { recordingRunner } from './recording-runner'
 import type { Snapshot } from '../src/domain/contracts'
 import { localTime } from '../src/domain/time'
 import { referenceNow, seedFallCalendar, zone } from './fixtures/fall-2026'
@@ -15,26 +15,10 @@ writeFileSync(`${output}/protocol.md`, protocol)
 const calls: unknown[] = []
 const results: { id: string; passed: boolean; error?: string }[] = []
 let currentCase = ''
-const recording: typeof interpret = async (request, state, now) => {
-  const started = Date.now()
-  try {
-    const response = await interpret(request, state, now)
-    calls.push({
-      case: currentCase,
-      request,
-      state,
-      now,
-      response,
-      latencyMs: Date.now() - started,
-    })
-    writeFileSync(`${output}/calls.json`, JSON.stringify(calls, null, 2))
-    return response
-  } catch (error) {
-    calls.push({ case: currentCase, request, now, error: String(error) })
-    writeFileSync(`${output}/calls.json`, JSON.stringify(calls, null, 2))
-    throw error
-  }
-}
+const recording = recordingRunner((record) => {
+  calls.push({ case: currentCase, ...record })
+  writeFileSync(`${output}/calls.json`, JSON.stringify(calls, null, 2))
+})
 const pending = (s: Snapshot) => {
   assert.equal(
     s.messages.at(-1)?.kind,

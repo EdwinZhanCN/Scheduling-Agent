@@ -19,6 +19,7 @@
   },
   "iconLibrary": "lucide",
   "registries": {
-    "@fullcalendar": "https://shadcn-registry.fullcalendar.io/{name}.json"
+    "@fullcalendar": "https://shadcn-registry.fullcalendar.io/{name}.json",
+    "@ai-elements": "https://ai-sdk.dev/elements/api/registry/{name}.json"
   }
 }
