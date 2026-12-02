@@ -459,3 +459,60 @@ describe('model integration failure boundaries', () => {
     expect(state.proposals).toHaveLength(0)
   })
 })
+
+describe('ics import boundary', () => {
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'BEGIN:VEVENT',
+    'UID:lecture',
+    'SUMMARY:Lecture',
+    `DTSTART;TZID=America/New_York:20261019T160000`,
+    `DTEND;TZID=America/New_York:20261019T170000`,
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'UID:lab',
+    'SUMMARY:Lab',
+    `DTSTART;TZID=America/New_York:20261020T090000`,
+    `DTEND;TZID=America/New_York:20261020T100000`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n')
+
+  it('previews without writing and flags overlaps with saved events', async () => {
+    const { store, service } = setup()
+    const drafted = await service.chat(request)
+    store.resolveProposal(drafted.proposals[0].id, 'approve', now)
+    const preview = service.previewIcs(ics)
+    expect(store.snapshot().events).toHaveLength(1)
+    expect(preview.items.map((item) => [item.title, item.conflicts])).toEqual([
+      ['Lecture', 1],
+      ['Lab', 0],
+    ])
+  })
+
+  it('imports only selected events and skips them on re-import', () => {
+    const { store, service } = setup()
+    const [lecture, lab] = service.previewIcs(ics).items
+    const state = service.importIcs(ics, [lab.id])
+    expect(state.events.map((event) => event.title)).toEqual(['Lab'])
+    expect(state.events[0]).toMatchObject({
+      start: instant('2026-10-20', '09:00', defaultSettings.timezone),
+      timezone: defaultSettings.timezone,
+      taskId: null,
+      version: 1,
+    })
+    expect(service.previewIcs(ics).items.map((item) => item.duplicate)).toEqual(
+      [false, true],
+    )
+    service.importIcs(ics, [lecture.id, lab.id])
+    expect(store.snapshot().events).toHaveLength(2)
+  })
+
+  it('refuses IDs that the file does not produce', () => {
+    const { store, service } = setup()
+    expect(() => service.importIcs(ics, ['event-forged'])).toThrow(
+      new DomainError('ics_changed'),
+    )
+    expect(store.snapshot().events).toHaveLength(0)
+  })
+})

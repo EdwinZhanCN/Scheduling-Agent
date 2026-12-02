@@ -288,6 +288,36 @@
     "tag_exercise": "Tag: exercise",
     "tag_personal": "Tag: personal",
     "tag_other": "Tag: other",
-    "already_submitted": "The agent already submitted an interpretation for this request."
+    "already_submitted": "The agent already submitted an interpretation for this request.",
+    "invalid_ics": "This file is not a valid iCalendar (.ics) file.",
+    "ics_too_large": "This calendar file is too large to import (5 MB maximum).",
+    "ics_changed": "The calendar file could not be matched to its preview. Choose the file again."
+  },
+  "ics": {
+    "import": "Import .ics",
+    "reading": "Reading…",
+    "title": "Import calendar file",
+    "summary": "{{found}} new events · {{duplicates}} already imported · {{skipped}} skipped",
+    "hint": "Times are shown in {{zone}}. Imported events are saved as confirmed events; overlaps with your calendar are flagged but allowed.",
+    "selected": "{{count}} of {{total}} selected",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "duplicate": "Already imported",
+    "conflicts_one": "Overlaps {{count}} event",
+    "conflicts_other": "Overlaps {{count}} events",
+    "empty": "No timed events found in this file.",
+    "skippedTitle_one": "{{count}} event not imported",
+    "skippedTitle_other": "{{count}} events not imported",
+    "cancel": "Cancel",
+    "confirm_one": "Import {{count}} event",
+    "confirm_other": "Import {{count}} events",
+    "reasons": {
+      "all_day": "All-day events are not supported",
+      "unsupported_recurrence": "Recurrence rule not supported",
+      "unknown_timezone": "Unknown timezone",
+      "invalid_time": "Missing or invalid time",
+      "cancelled": "Cancelled",
+      "too_many": "Import limit reached"
+    }
   }
 }

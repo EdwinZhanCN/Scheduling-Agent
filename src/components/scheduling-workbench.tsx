@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { AgentPanel } from './agent-panel'
 import type { LiveRun } from './agent-panel'
+import { IcsImport } from './ics-import'
 import { ScheduleSidebar } from './schedule-sidebar'
 import type { WorkspaceTab } from './schedule-sidebar'
 import { PreferencesPanel, TasksPanel } from './workspace-forms'
@@ -28,6 +29,8 @@ import {
   archivePreference,
   createTask,
   getWorkspace,
+  importIcs,
+  previewIcs,
   resolveProposal,
   savePreference,
   saveSettings,
@@ -274,6 +277,27 @@ export function SchedulingWorkbench() {
             )}
           </div>
           <div className="flex items-center gap-1.5">
+            {tab === 'calendar' && (
+              <IcsImport
+                busy={busy}
+                zone={zone}
+                onError={setError}
+                onPreview={(content) => {
+                  setError(null)
+                  return previewIcs({ data: { content } })
+                }}
+                onImport={async (content, ids, earliest) => {
+                  const ok = await run(() =>
+                    importIcs({ data: { content, ids } }),
+                  )
+                  if (ok)
+                    calendar.current
+                      ?.getApi()
+                      .gotoDate(localDate(earliest, zone))
+                  return ok
+                }}
+              />
+            )}
             {tab === 'calendar' && (
               <div
                 role="group"

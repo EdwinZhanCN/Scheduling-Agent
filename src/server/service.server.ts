@@ -8,6 +8,7 @@ import {
 } from '../domain/contracts'
 import type {
   ChatEvent,
+  Event,
   JsonObject,
   Message,
   Metadata,
@@ -15,9 +16,11 @@ import type {
   Snapshot,
   Task,
 } from '../domain/contracts'
+import { parseIcs } from '../domain/ics'
+import type { IcsPreview } from '../domain/ics'
 import { complexity, plan } from '../domain/planner'
 import { retrievePreferences } from '../domain/retrieval'
-import { localDate, localTime } from '../domain/time'
+import { localDate, localTime, overlaps } from '../domain/time'
 import { createPiRunner } from './agent.server'
 import type { AgentRunner } from './agent.server'
 import { analyzeTask, modelConfigured } from './provider.server'
@@ -235,6 +238,45 @@ export class SchedulingService {
     } finally {
       this.busy = false
     }
+  }
+  /** Parses an uploaded calendar file for review. Nothing is written. */
+  previewIcs(content: string): IcsPreview {
+    const state = this.store.snapshot()
+    const parsed = parseIcs(content, state.settings.timezone, this.now())
+    const saved = new Set(state.events.map((event) => event.id))
+    return {
+      items: parsed.events.map((item) => ({
+        ...item,
+        duplicate: saved.has(item.id),
+        conflicts: saved.has(item.id)
+          ? 0
+          : state.events.filter((event) => overlaps(event, item)).length,
+      })),
+      skipped: parsed.skipped,
+    }
+  }
+  /**
+   * Commits the events the user approved in the preview. The file is parsed
+   * again here so only server-derived event fields are written.
+   */
+  importIcs(content: string, ids: string[]) {
+    const state = this.store.snapshot()
+    const chosen = new Set(ids)
+    const events: Event[] = parseIcs(
+      content,
+      state.settings.timezone,
+      this.now(),
+    )
+      .events.filter((item) => chosen.has(item.id))
+      .map((item) => ({
+        ...item,
+        timezone: state.settings.timezone,
+        taskId: null,
+        version: 1,
+      }))
+    if (events.length !== chosen.size) throw new DomainError('ics_changed')
+    this.store.importEvents(events)
+    return this.snapshot()
   }
   async createTask(
     raw: { title: string; description: string },

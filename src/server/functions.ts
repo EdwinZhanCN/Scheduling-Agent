@@ -76,6 +76,24 @@ export const archivePreference = createServerFn({ method: 'POST' })
       return service.snapshot()
     }),
   )
+const icsContent = z.string().min(1).max(5_000_000)
+/** Read-only: parses an uploaded .ics file into reviewable events. */
+export const previewIcs = createServerFn({ method: 'POST' })
+  .validator(z.object({ content: icsContent }).strict())
+  .handler(({ data }) => safe(() => getService().previewIcs(data.content)))
+/** Writes only the previewed events the user selected, re-derived from the file. */
+export const importIcs = createServerFn({ method: 'POST' })
+  .validator(
+    z
+      .object({
+        content: icsContent,
+        ids: z.array(z.string().max(80)).min(1).max(2000),
+      })
+      .strict(),
+  )
+  .handler(({ data }) =>
+    safe(() => getService().importIcs(data.content, data.ids)),
+  )
 export const createTask = createServerFn({ method: 'POST' })
   .validator(taskInputSchema)
   .handler(({ data }) => safe(() => getService().createTask(data)))
