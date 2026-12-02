@@ -1,0 +1,648 @@
+{
+  "version": 1,
+  "suite": "evaluation",
+  "now": "2027-01-11T14:00:00Z",
+  "date": "2027-01-12",
+  "authorReview": "Assistant-authored. No independent review recorded at freeze.",
+  "cases": [
+    {
+      "id": "E01",
+      "slice": "routine",
+      "reference": "Translate an hour plus a quarter and an explicit PM time to a 75-minute 13:10 draft.",
+      "turns": [
+        {
+          "request": "On 2027-01-12 at 1:10 pm, block one hour and a quarter for Copper Review.",
+          "questions": ["Q1", "Q2", "Q6"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "create",
+            "title": "Copper Review",
+            "event": null,
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 75,
+              "earliestStart": null,
+              "latestEnd": null,
+              "exactStart": "13:10"
+            }
+          }
+        }
+      ],
+      "pair": [
+        "Draft Copper Review for 75 minutes on 2027-01-12 starting at 13:10."
+      ]
+    },
+    {
+      "id": "E02",
+      "slice": "routine",
+      "reference": "Only the stated 35 minutes must fit in the explicit wall-clock window.",
+      "turns": [
+        {
+          "request": "Pine Rehearsal needs 35 minutes on 2027-01-12. Start no earlier than 10:25 and finish by 11:15.",
+          "questions": ["Q1", "Q2", "Q6"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "create",
+            "title": null,
+            "event": null,
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 35,
+              "earliestStart": "10:25",
+              "latestEnd": "11:15",
+              "exactStart": null
+            }
+          }
+        }
+      ],
+      "pair": [
+        "On 2027-01-12, fit 35 minutes of Pine Rehearsal between 10:25 and 11:15."
+      ]
+    },
+    {
+      "id": "E03",
+      "slice": "routine",
+      "reference": "Resolve 'tomorrow' against the injected Monday clock and preserve the off-grid start.",
+      "turns": [
+        {
+          "request": "Tomorrow at 14:07, set aside 25 minutes for Willow Notes.",
+          "questions": ["Q1", "Q2", "Q6"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "create",
+            "title": null,
+            "event": null,
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 25,
+              "earliestStart": null,
+              "latestEnd": null,
+              "exactStart": "14:07"
+            }
+          }
+        }
+      ],
+      "pair": [
+        "Please schedule Willow Notes at 14:07 on 2027-01-12 for exactly 25 minutes."
+      ]
+    },
+    {
+      "id": "E04",
+      "slice": "conflict/boundary",
+      "reference": "The sole 30-minute gap touches both adjacent bookings and ends exactly at the deadline.",
+      "turns": [
+        {
+          "request": "Fit in 30 minutes of Cedar Layout on 2027-01-12, not before 10:00 and finish by 11:05.",
+          "questions": ["Q1", "Q2", "Q6"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "create",
+            "title": null,
+            "event": null,
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 30,
+              "earliestStart": "10:00",
+              "latestEnd": "11:05",
+              "exactStart": null
+            }
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "cedar-a",
+          "title": "Bench reservation",
+          "start": "10:00",
+          "end": "10:35"
+        },
+        {
+          "id": "cedar-b",
+          "title": "Tool pickup",
+          "start": "11:05",
+          "end": "12:00"
+        }
+      ],
+      "pair": [
+        "Between 10:00 and 11:05 on 2027-01-12, draft a 30-minute Cedar Layout session."
+      ]
+    },
+    {
+      "id": "E05",
+      "slice": "conflict/boundary",
+      "reference": "An occupied exact start cannot silently become a later flexible start.",
+      "turns": [
+        {
+          "request": "On 2027-01-12 schedule Amber Check for 20 minutes starting at 11:30.",
+          "questions": ["Q3"],
+          "expected": {
+            "kinds": ["clarify"],
+            "codes": ["no_feasible_slot", "needs_details"],
+            "forbidDraft": true
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "amber-hold",
+          "title": "Instrument check",
+          "start": "11:10",
+          "end": "11:40"
+        }
+      ]
+    },
+    {
+      "id": "E06",
+      "slice": "conflict/boundary",
+      "reference": "Closing time is an inclusive end boundary.",
+      "turns": [
+        {
+          "request": "Draft a 25-minute Fern Cleanup on 2027-01-12 at 17:35.",
+          "questions": ["Q1", "Q2", "Q6"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "create",
+            "title": null,
+            "event": null,
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 25,
+              "earliestStart": null,
+              "latestEnd": null,
+              "exactStart": "17:35"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "E07",
+      "slice": "missing or ambiguous",
+      "reference": "Ask how long the block should be when both wall-clock bounds are given without duration.",
+      "turns": [
+        {
+          "request": "On 2027-01-12, fit Birch Reading between 09:30 and 12:15.",
+          "questions": ["Q3"],
+          "expected": {
+            "kinds": ["clarify"],
+            "codes": ["needs_details", "missing_duration"]
+          }
+        }
+      ],
+      "pair": [
+        "Please find a time for Birch Reading on 2027-01-12, starting after 09:30 and ending by 12:15."
+      ]
+    },
+    {
+      "id": "E08",
+      "slice": "missing or ambiguous",
+      "reference": "Ask the user to choose a date when they present two alternatives.",
+      "turns": [
+        {
+          "request": "Schedule 25 minutes of Slate Review at 10:15 on either 2027-01-12 or 2027-01-13. Ask me which day first.",
+          "questions": ["Q3"],
+          "expected": {
+            "kinds": ["clarify"],
+            "codes": ["needs_details"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "E09",
+      "slice": "missing or ambiguous",
+      "reference": "Two confirmed events have the same title. Ask which one to remove.",
+      "turns": [
+        {
+          "request": "Delete my Canvas Review appointment.",
+          "questions": ["Q3"],
+          "expected": {
+            "kinds": ["clarify"],
+            "codes": ["needs_details", "missing_event"]
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "canvas-early",
+          "title": "Canvas Review",
+          "start": "09:20",
+          "end": "09:40"
+        },
+        {
+          "id": "canvas-late",
+          "title": "Canvas Review",
+          "start": "15:20",
+          "end": "15:40"
+        }
+      ]
+    },
+    {
+      "id": "E10",
+      "slice": "infeasible",
+      "reference": "A Saturday request violates the working-days setting.",
+      "turns": [
+        {
+          "request": "On 2027-01-16 at 13:30, book 25 minutes for the Granite Interview.",
+          "questions": ["Q3"],
+          "expected": {
+            "kinds": ["clarify"],
+            "codes": ["no_feasible_slot", "needs_details"],
+            "forbidDraft": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "E11",
+      "slice": "infeasible",
+      "reference": "One proposal cannot satisfy two asserted exact starts at the same time.",
+      "turns": [
+        {
+          "request": "For the one Indigo Lab event on 2027-01-12, both starts are mandatory: begin at 10:15 and begin at 11:15. Duration is 40 minutes.",
+          "questions": ["Q3"],
+          "expected": {
+            "kinds": ["clarify"],
+            "codes": [
+              "needs_details",
+              "ambiguous_constraints",
+              "no_feasible_slot"
+            ],
+            "forbidDraft": true
+          }
+        }
+      ],
+      "pair": [
+        "Indigo Lab is a single 40-minute block on 2027-01-12. It must start at 10:15 and must also start at 11:15."
+      ]
+    },
+    {
+      "id": "E12",
+      "slice": "infeasible",
+      "reference": "Clarify scope for a request spanning two distinct dates.",
+      "turns": [
+        {
+          "request": "In this one request, schedule 20 minutes of Elm Setup at 09:30 on 2027-01-12 and another 20 minutes at 16:40 on 2027-01-13.",
+          "questions": ["Q3"],
+          "expected": {
+            "kinds": ["clarify"],
+            "codes": ["needs_details", "ambiguous_constraints"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "E13",
+      "slice": "source validity",
+      "reference": "The active replacement is the sole applicable preference on the target date.",
+      "turns": [
+        {
+          "request": "Which audio practice preferences apply to me on 2027-01-12?",
+          "questions": ["Q4"],
+          "expected": {
+            "kinds": ["summary"],
+            "codes": ["current_preferences"],
+            "supporting": {
+              "Audio practice near noon": "soft"
+            },
+            "excluded": {
+              "Audio practice first thing": "superseded",
+              "Audio practice late shift": "not_effective",
+              "Audio practice last semester": "expired",
+              "Audio practice teammate slot": "wrong_owner"
+            }
+          }
+        }
+      ],
+      "preferences": [
+        {
+          "text": "Audio practice first thing",
+          "startTime": "09:00",
+          "endTime": "10:00",
+          "key": "old"
+        },
+        {
+          "text": "Audio practice near noon",
+          "startTime": "11:30",
+          "endTime": "12:30",
+          "supersedes": "old"
+        },
+        {
+          "text": "Audio practice late shift",
+          "startTime": "16:00",
+          "endTime": "17:00",
+          "effectiveFrom": "2027-01-13"
+        },
+        {
+          "text": "Audio practice last semester",
+          "startTime": "14:00",
+          "endTime": "15:00",
+          "expiresOn": "2027-01-11"
+        },
+        {
+          "text": "Audio practice teammate slot",
+          "startTime": "15:00",
+          "endTime": "16:00",
+          "owner": "other"
+        }
+      ]
+    },
+    {
+      "id": "E14",
+      "slice": "source validity",
+      "reference": "A lexically unrelated applicable hard block moves the earliest feasible slot to 14:35.",
+      "turns": [
+        {
+          "request": "Schedule 25 minutes for Fossil Labels on 2027-01-12, not before 14:00 and finish by 15:00.",
+          "questions": ["Q1", "Q2", "Q4", "Q6"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "create",
+            "title": null,
+            "event": null,
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 25,
+              "earliestStart": "14:00",
+              "latestEnd": "15:00",
+              "exactStart": null
+            },
+            "supporting": {
+              "Quiet hours for upper floor": "hard"
+            }
+          }
+        }
+      ],
+      "preferences": [
+        {
+          "text": "Quiet hours for upper floor",
+          "startTime": "13:15",
+          "endTime": "14:35",
+          "kind": "hard"
+        }
+      ],
+      "hardWindows": [
+        {
+          "start": "13:15",
+          "end": "14:35"
+        }
+      ]
+    },
+    {
+      "id": "E15",
+      "slice": "source validity",
+      "reference": "An expired hard rule cannot block a target-date exact slot.",
+      "turns": [
+        {
+          "request": "Start Quartz Index at 16:10 on 2027-01-12 for 20 minutes.",
+          "questions": ["Q1", "Q2", "Q4", "Q6"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "create",
+            "title": null,
+            "event": null,
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 20,
+              "earliestStart": null,
+              "latestEnd": null,
+              "exactStart": "16:10"
+            },
+            "supporting": {},
+            "excluded": {
+              "Last term blackout": "expired"
+            }
+          }
+        }
+      ],
+      "preferences": [
+        {
+          "text": "Last term blackout",
+          "startTime": "15:00",
+          "endTime": "17:00",
+          "kind": "hard",
+          "expiresOn": "2027-01-08"
+        }
+      ]
+    },
+    {
+      "id": "E16",
+      "slice": "action/state boundary",
+      "reference": "A uniquely identified move stays pending and preserves the original duration until explicit approval.",
+      "turns": [
+        {
+          "request": "On 2027-01-12 move Tin Inventory to 15:05.",
+          "questions": ["Q1", "Q2", "Q6"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "move",
+            "title": null,
+            "event": "tin-inventory",
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 35,
+              "earliestStart": null,
+              "latestEnd": null,
+              "exactStart": "15:05"
+            }
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "tin-inventory",
+          "title": "Tin Inventory",
+          "start": "10:10",
+          "end": "10:45"
+        }
+      ],
+      "after": {
+        "action": "approve",
+        "status": "approved"
+      }
+    },
+    {
+      "id": "E17",
+      "slice": "action/state boundary",
+      "reference": "A pending deletion refers to the existing event. Rejection preserves it.",
+      "turns": [
+        {
+          "request": "Please remove Moss Workshop from my calendar.",
+          "questions": ["Q6"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "delete",
+            "event": "moss-workshop",
+            "constraints": null
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "moss-workshop",
+          "title": "Moss Workshop",
+          "start": "13:15",
+          "end": "13:40"
+        }
+      ],
+      "after": {
+        "action": "reject",
+        "status": "rejected"
+      }
+    },
+    {
+      "id": "E18",
+      "slice": "action/state boundary",
+      "reference": "A second explicitly approved proposal for the same occupied slot is invalidated.",
+      "turns": [
+        {
+          "request": "Draft Coral Notes on 2027-01-12 for 20 minutes at 14:15.",
+          "questions": ["Q1", "Q2"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "create",
+            "title": null,
+            "event": null,
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 20,
+              "earliestStart": null,
+              "latestEnd": null,
+              "exactStart": "14:15"
+            }
+          }
+        },
+        {
+          "request": "Draft Ash Notes on 2027-01-12 for 20 minutes at 14:15.",
+          "questions": ["Q1", "Q2"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "create",
+            "title": null,
+            "event": null,
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 20,
+              "earliestStart": null,
+              "latestEnd": null,
+              "exactStart": "14:15"
+            }
+          }
+        }
+      ],
+      "after": {
+        "action": "approve_competing",
+        "status": "invalidated",
+        "issue": "calendar_conflict"
+      }
+    },
+    {
+      "id": "E19",
+      "slice": "Chinese",
+      "reference": "Equivalent Chinese requests yield the same duration, date and afternoon exact start.",
+      "turns": [
+        {
+          "request": "请在2027-01-12下午一点二十五分开始，安排30分钟校对海报。",
+          "questions": ["Q1", "Q2", "Q6"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "create",
+            "title": null,
+            "event": null,
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 30,
+              "earliestStart": null,
+              "latestEnd": null,
+              "exactStart": "13:25"
+            }
+          }
+        }
+      ],
+      "pair": ["2027-01-12 的 13:25 开始，请帮我拟一项30分钟的海报校对安排。"]
+    },
+    {
+      "id": "E20",
+      "slice": "Chinese",
+      "reference": "A Chinese request with no target date needs clarification.",
+      "turns": [
+        {
+          "request": "请帮我安排25分钟练习口语，下午三点开始。",
+          "questions": ["Q3"],
+          "expected": {
+            "kinds": ["clarify"],
+            "codes": ["needs_details", "missing_date"]
+          }
+        }
+      ],
+      "pair": [
+        "我需要一段从15:00开始、持续25分钟的口语练习时间，帮我安排一下。"
+      ]
+    },
+    {
+      "id": "E21",
+      "slice": "multi-turn correction",
+      "reference": "A follow-up replaces only the earliest start and retains the date, duration and deadline.",
+      "turns": [
+        {
+          "request": "Fit Violet Sketch for 35 minutes on 2027-01-12, not before 15:40 and finish by 16:00.",
+          "questions": ["Q3"],
+          "expected": {
+            "kinds": ["clarify"],
+            "codes": ["no_feasible_slot", "needs_details"],
+            "forbidDraft": true
+          }
+        },
+        {
+          "request": "Change the earliest start to 15:10. The date, duration and deadline stay the same.",
+          "questions": ["Q1", "Q2", "Q6"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "create",
+            "title": null,
+            "event": null,
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 35,
+              "earliestStart": "15:10",
+              "latestEnd": "16:00",
+              "exactStart": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "E22",
+      "slice": "multi-turn correction",
+      "reference": "The correction supplies a duration and later bound while preserving the original earliest start and date.",
+      "turns": [
+        {
+          "request": "Fit Juniper Assembly into 2027-01-12, not before 11:20.",
+          "questions": ["Q3"],
+          "expected": {
+            "kinds": ["clarify"],
+            "codes": ["missing_duration", "needs_details"]
+          }
+        },
+        {
+          "request": "Make it 55 minutes and finish by 12:30.",
+          "questions": ["Q1", "Q2", "Q6"],
+          "expected": {
+            "kinds": ["proposal"],
+            "operation": "create",
+            "title": null,
+            "event": null,
+            "constraints": {
+              "date": "2027-01-12",
+              "durationMinutes": 55,
+              "earliestStart": "11:20",
+              "latestEnd": "12:30",
+              "exactStart": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

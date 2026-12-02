@@ -22,10 +22,17 @@ export function recordingRunner(
   return async (run) => {
     const started = Date.now()
     const submissions: unknown[] = []
+    const progress = new Map<string, AgentStep>()
+    const reply: string[] = []
     const base = { request: run.request, state: run.state, now: run.now }
     try {
       const result = await inner({
         ...run,
+        emit: (event) => {
+          if (event.type === 'step') progress.set(event.step.id, event.step)
+          if (event.type === 'text') reply.push(event.delta)
+          run.emit(event)
+        },
         submit: (raw) => {
           submissions.push(raw)
           return run.submit(raw)
@@ -43,6 +50,8 @@ export function recordingRunner(
       onRecord({
         ...base,
         submissions,
+        steps: [...progress.values()],
+        reply: reply.join(''),
         error: error instanceof Error ? error.message : String(error),
         latencyMs: Date.now() - started,
       })
