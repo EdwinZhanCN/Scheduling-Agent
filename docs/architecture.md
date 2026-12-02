@@ -15,6 +15,7 @@
 | `src/domain/planner.ts`         | Request grounding guards, deterministic time search, free windows and hard checks         |
 | `src/domain/retrieval.ts`       | Temporal eligibility and lexical ranking of preference records                            |
 | `src/domain/time.ts`            | Timezone-aware instant/wall-time conversion with Temporal                                 |
+| `src/domain/ics.ts`             | Deterministic iCalendar reader for one-time `.ics` imports                                |
 
 Browser code imports server function stubs, never the provider, database or agent runtime. TanStack Start removes the handlers from the client bundle. Server functions validate inputs with Zod and use the framework's same-origin protection. The default server is loopback-only; public hosting/multi-user authentication is outside this version.
 
@@ -29,6 +30,12 @@ Browser code imports server function stubs, never the provider, database or agen
 7. Approval accepts only a stored proposal ID, not client-supplied event fields. In an immediate SQLite transaction, re-read the target event and context, repeat hard checks and commit once. Competing proposals, changed events, changed rules or elapsed times invalidate the old proposal. Rejection updates only proposal status.
 
 For preference questions, the server returns current applicable and excluded records directly. It does not ask the model to invent a preference answer. Task metadata uses controlled activity tags, grounded project/context labels, exact evidence quotes for work stages, and a deterministic complexity rubric: one known stage is low, two medium, three distinct stages or an explicit unresolved external dependency high; missing/unverifiable scope is unknown. Already supplied materials do not count as unresolved dependencies.
+
+## Calendar file import
+
+Importing an `.ics` file is a user action, not an agent tool, and it follows the same review-before-write rule. `previewIcs` parses the uploaded text and returns the events with duplicate and overlap flags. It writes nothing. `importIcs` receives the same text and the IDs the user kept selected. It parses the file again on the server and writes only events that it derived itself, in one immediate transaction. The browser never supplies event fields.
+
+The parser handles timed events with UTC, IANA `TZID` or floating times (floating times use the calendar timezone). It accepts `DTEND` or `DURATION`, `DAILY`/`WEEKLY` rules with `INTERVAL`, `COUNT`, `UNTIL` and plain `BYDAY`, `EXDATE`, `RECURRENCE-ID` overrides and `STATUS:CANCELLED`. It reports all-day events, other recurrence rules, `RDATE`, unknown (for example Windows) timezone names and invalid times as skipped. It does not guess them. Open-ended rules stop one year after the import, and one import is capped at 2000 events. Event IDs come from the UID and occurrence start, so importing the same file again marks those events as duplicates. Imported events are confirmed facts, so overlaps are flagged but not blocked. Pending proposals still re-check overlaps when approved. This is a one-time import: there is no subscription or sync.
 
 ## Streaming
 

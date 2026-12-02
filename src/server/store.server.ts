@@ -104,6 +104,21 @@ export class Store {
   addTask(task: Task) {
     this.put('tasks', task)
   }
+  /** Inserts imported events atomically; IDs already present are left untouched. */
+  importEvents(events: Event[]) {
+    return this.db
+      .transaction(() => {
+        const exists = this.db.prepare('SELECT 1 FROM events WHERE id = ?')
+        let added = 0
+        for (const event of events) {
+          if (exists.get(event.id)) continue
+          this.put('events', event)
+          added++
+        }
+        return added
+      })
+      .immediate()
+  }
   setTaskStatus(id: string, status: 'todo' | 'done') {
     const task = this.all<Task>('tasks').find((item) => item.id === id)
     if (!task) throw new DomainError('missing_task')
