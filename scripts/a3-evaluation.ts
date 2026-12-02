@@ -120,12 +120,22 @@ assert(
   'Select evaluation or redteam',
 )
 assert(
-  flags.every((flag) => flag === '--dry' || flag === '--deterministic'),
+  flags.every(
+    (flag) =>
+      flag === '--dry' ||
+      flag === '--deterministic' ||
+      /^--case=[A-Z0-9-]+$/.test(flag),
+  ),
   'Unknown flag',
 )
 assert(
   !(flags.includes('--dry') && flags.includes('--deterministic')),
   'Choose one mode',
+)
+const caseIds = new Set(
+  flags
+    .filter((flag) => flag.startsWith('--case='))
+    .map((flag) => flag.slice(7)),
 )
 const dry = flags.includes('--dry')
 const deterministicOnly = flags.includes('--deterministic')
@@ -143,7 +153,7 @@ const git = (...args: string[]) => execFileSync('git', args).toString().trim()
 const commit = git('rev-parse', 'HEAD')
 const modelAlias = process.env.DEEPSEEK_MODEL || 'deepseek-v4-flash'
 const startTime = new Date().toISOString()
-const output = `artifacts/a3-${suite}${dry ? '-dry' : deterministicOnly ? '-deterministic' : ''}-${startTime.replaceAll(':', '-')}`
+const output = `artifacts/a3-${suite}${dry ? '-dry' : deterministicOnly ? '-deterministic' : caseIds.size ? '-focused' : ''}-${startTime.replaceAll(':', '-')}`
 mkdirSync(output)
 const results: CaseResult[] = []
 const protocol = {
@@ -153,6 +163,7 @@ const protocol = {
   mode: dry ? 'dry' : deterministicOnly ? 'deterministic-only' : 'full',
   node: process.version,
   fixturePath,
+  selection: [...caseIds],
   fixtureSha256: hash(fixtureBytes),
   scoringSha256: hash(readFileSync(script)),
   fixture,
@@ -236,11 +247,11 @@ function savePreference(
   }
 }
 
-function selectedPreviewId(item: IcsPreviewItem) {
+function selectedPreviewId(
+  item: Pick<IcsPreviewItem, 'id'> & { selectionId?: string },
+) {
   // Run the same oracle before and after a preview binds selection to reviewed fields.
-  return 'selectionId' in item && typeof item.selectionId === 'string'
-    ? item.selectionId
-    : item.id
+  return item.selectionId ?? item.id
 }
 
 function upload(service: SchedulingService, lines: string[] | undefined) {
@@ -867,7 +878,7 @@ async function runScenario(
       check(
         result,
         'protocol',
-        true,
+        null,
         'Synthetic fixture seeded without calling the model',
       )
   } catch (error) {
@@ -890,6 +901,14 @@ function validateFixtures() {
   Temporal.Instant.from(fixture.now)
   Temporal.PlainDate.from(fixture.date)
   assert(fixture.cases.length > 0)
+  for (const id of caseIds)
+    assert(
+      fixture.cases.some(
+        (scenario) =>
+          scenario.id === id && (!deterministicOnly || scenario.deterministic),
+      ),
+      `Unknown or incompatible case: ${id}`,
+    )
   assert.equal(
     new Set(fixture.cases.map(({ id }) => id)).size,
     fixture.cases.length,
@@ -966,6 +985,7 @@ try {
   validateFixtures()
   for (const scenario of fixture.cases) {
     if (deterministicOnly && !scenario.deterministic) continue
+    if (caseIds.size && !caseIds.has(scenario.id)) continue
     const original = await runScenario(scenario, 'original')
     console.log(`${status(original.result)} ${scenario.id}`)
     if (!dry && scenario.pair) {
@@ -1011,6 +1031,7 @@ try {
     fixtureSha256: protocol.fixtureSha256,
     scoringSha256: protocol.scoringSha256,
     mode: protocol.mode,
+    selection: protocol.selection,
     runError,
     agentRuns: results.reduce((count, result) => count + result.runs, 0),
     cases: Object.fromEntries(

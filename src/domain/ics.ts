@@ -27,6 +27,8 @@ export type IcsSkip = { title: string; reason: IcsSkipReason; count: number }
 export type IcsParseResult = { events: IcsEvent[]; skipped: IcsSkip[] }
 /** Server-computed review data; the browser never supplies event fields for import. */
 export type IcsPreviewItem = IcsEvent & {
+  /** Authorizes this occurrence from the exact file and timezone shown in the preview. */
+  selectionId: string
   /** Already saved by an earlier import of the same calendar data. */
   duplicate: boolean
   /** Saved events this one overlaps. Overlaps are reported, not blocked. */

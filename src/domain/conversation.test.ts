@@ -61,6 +61,34 @@ describe('clarification turns', () => {
       validateInterpretation(output, `${first}\n${reply}`, [first, reply]),
     ).toContain('ambiguous_constraints')
   })
+  it('accepts changing the earliest start to a new time while retaining other constraints', () => {
+    const reply =
+      'Change the earliest start to 17:30. Keep the date, duration and deadline.'
+    const updated = {
+      ...output,
+      durationMinutes: 90,
+      earliestStart: '17:30',
+      spans: {
+        ...output.spans,
+        durationMinutes: '90 minutes',
+        earliestStart: '17:30',
+      },
+    }
+    expect(
+      validateInterpretation(updated, `${first}\nFollow-up: ${reply}`, [
+        first,
+        reply,
+      ]),
+    ).toEqual([])
+    expect(
+      validateInterpretation(
+        { ...updated, earliestStart: '18:00' },
+        `${first}\nFollow-up: ${reply}`,
+        [first, reply],
+      ),
+    ).toContain('constraint_mismatch')
+  })
+
   it('checks the latest explicit time bounds without forgetting the duration', () => {
     const reply = 'Instead, not before 19:00 and finish by 21:00.'
     const updated = {

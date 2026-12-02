@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { ZodError } from 'zod'
 import {
   DomainError,
@@ -17,7 +17,7 @@ import type {
   Task,
 } from '../domain/contracts'
 import { parseIcs } from '../domain/ics'
-import type { IcsPreview } from '../domain/ics'
+import type { IcsEvent, IcsPreview } from '../domain/ics'
 import { complexity, plan } from '../domain/planner'
 import { retrievePreferences } from '../domain/retrieval'
 import { localDate, localTime, overlaps } from '../domain/time'
@@ -26,6 +26,16 @@ import type { AgentRunner } from './agent.server'
 import { analyzeTask, modelConfigured } from './provider.server'
 import { getStore } from './store.server'
 import type { Store } from './store.server'
+
+const calendarPreviewKey = randomBytes(32)
+
+function selectCalendarOccurrence(content: string, timezone: string) {
+  const fileDigest = createHash('sha256').update(content).digest('hex')
+  return ({ id, title, start, end }: IcsEvent) =>
+    createHmac('sha256', calendarPreviewKey)
+      .update(JSON.stringify([fileDigest, timezone, id, title, start, end]))
+      .digest('hex')
+}
 
 export async function safe<T>(
   operation: () => T | Promise<T>,
@@ -243,10 +253,15 @@ export class SchedulingService {
   previewIcs(content: string): IcsPreview {
     const state = this.store.snapshot()
     const parsed = parseIcs(content, state.settings.timezone, this.now())
+    const selectionId = selectCalendarOccurrence(
+      content,
+      state.settings.timezone,
+    )
     const saved = new Set(state.events.map((event) => event.id))
     return {
       items: parsed.events.map((item) => ({
         ...item,
+        selectionId: selectionId(item),
         duplicate: saved.has(item.id),
         conflicts: saved.has(item.id)
           ? 0
@@ -257,17 +272,21 @@ export class SchedulingService {
   }
   /**
    * Commits the events the user approved in the preview. The file is parsed
-   * again here so only server-derived event fields are written.
+   * again here and every selection must match the reviewed file and occurrence.
    */
   importIcs(content: string, ids: string[]) {
     const state = this.store.snapshot()
     const chosen = new Set(ids)
+    const selectionId = selectCalendarOccurrence(
+      content,
+      state.settings.timezone,
+    )
     const events: Event[] = parseIcs(
       content,
       state.settings.timezone,
       this.now(),
     )
-      .events.filter((item) => chosen.has(item.id))
+      .events.filter((item) => chosen.has(selectionId(item)))
       .map((item) => ({
         ...item,
         timezone: state.settings.timezone,
