@@ -298,7 +298,7 @@
     "reading": "Reading…",
     "title": "Import calendar file",
     "summary": "{{found}} new events · {{duplicates}} already imported · {{skipped}} skipped",
-    "hint": "Times are shown in {{zone}}. Imported events are saved as confirmed events; overlaps with your calendar are flagged but allowed.",
+    "hint": "Times are shown in {{zone}}. Imported events are saved as confirmed events. Overlaps are allowed and flagged. Use a trusted file. The scheduling model may receive event titles.",
     "selected": "{{count}} of {{total}} selected",
     "selectAll": "Select all",
     "selectNone": "Select none",

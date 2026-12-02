@@ -111,7 +111,7 @@ export function explicitConstraints(request: string) {
   }
   for (const m of request.matchAll(
     new RegExp(
-      '(?:not before|no earlier than|earliest start|starting from|不得早于|不早于)\\s*(?:is|:)?\\s*' +
+      '(?:not before|no earlier than|earliest start(?:\\s+to)?|starting from|不得早于|不早于)\\s*(?:is|:)?\\s*' +
         time,
       'gi',
     ),

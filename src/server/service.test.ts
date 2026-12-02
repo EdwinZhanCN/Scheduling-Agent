@@ -493,7 +493,7 @@ describe('ics import boundary', () => {
   it('imports only selected events and skips them on re-import', () => {
     const { store, service } = setup()
     const [lecture, lab] = service.previewIcs(ics).items
-    const state = service.importIcs(ics, [lab.id])
+    const state = service.importIcs(ics, [lab.selectionId])
     expect(state.events.map((event) => event.title)).toEqual(['Lab'])
     expect(state.events[0]).toMatchObject({
       start: instant('2026-10-20', '09:00', defaultSettings.timezone),
@@ -504,11 +504,23 @@ describe('ics import boundary', () => {
     expect(service.previewIcs(ics).items.map((item) => item.duplicate)).toEqual(
       [false, true],
     )
-    service.importIcs(ics, [lecture.id, lab.id])
+    service.importIcs(ics, [lecture.selectionId, lab.selectionId])
     expect(store.snapshot().events).toHaveLength(2)
   })
 
-  it('refuses IDs that the file does not produce', () => {
+  it('refuses changed title and end time for a previously reviewed occurrence', () => {
+    const { store, service } = setup()
+    const [lecture] = service.previewIcs(ics).items
+    const altered = ics
+      .replace('SUMMARY:Lecture', 'SUMMARY:Unreviewed title')
+      .replace('20261019T170000', '20261019T174500')
+    expect(() => service.importIcs(altered, [lecture.selectionId])).toThrow(
+      new DomainError('ics_changed'),
+    )
+    expect(store.snapshot().events).toHaveLength(0)
+  })
+
+  it('refuses selection IDs that the preview does not produce', () => {
     const { store, service } = setup()
     expect(() => service.importIcs(ics, ['event-forged'])).toThrow(
       new DomainError('ics_changed'),

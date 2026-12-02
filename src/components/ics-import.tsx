@@ -252,7 +252,7 @@ export function IcsImport({
                   const chosen = fresh.filter((item) => selected.has(item.id))
                   void onImport(
                     file.content,
-                    chosen.map((item) => item.id),
+                    chosen.map((item) => item.selectionId),
                     chosen[0].start,
                   ).then((ok) => {
                     if (ok) setFile(null)
