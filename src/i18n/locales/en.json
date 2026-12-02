@@ -44,7 +44,7 @@
   },
   "agent": {
     "title": "Scheduling Agent",
-    "subtitle": "Proposals require approval before writing to calendar",
+    "subtitle": "Drafts changes for you to approve",
     "pendingCount_one": "{{count}} pending",
     "pendingCount_other": "{{count}} pending",
     "ready": "Ready",
@@ -67,6 +67,38 @@
       "reject": "Reject",
       "approve": "Approve & Add",
       "rejectedStatus": "Proposal declined and removed from calendar view"
+    },
+    "thinking": "Thinking…",
+    "emptyTitle": "What should we plan?",
+    "emptyDescription": "Describe what you need in English or Chinese. I check your calendar and rules, then draft a change you approve.",
+    "suggestion1": "Schedule 45 minutes of study tomorrow, not before 14:00 and finish by 17:00",
+    "suggestion2": "When am I free on Friday?",
+    "suggestion3": "What are my current preferences?",
+    "steps": "Agent steps",
+    "parameters": "Parameters",
+    "result": "Result",
+    "error": "Error",
+    "approvalRequired": "Needs your approval",
+    "tools": {
+      "find_free_time": "Checked free time",
+      "read_preferences": "Read preferences",
+      "submit_interpretation": "Interpreted request"
+    },
+    "toolStatus": {
+      "input-streaming": "Preparing",
+      "input-available": "Running",
+      "output-available": "Done",
+      "output-error": "Failed"
+    },
+    "openWindows_one": "{{date}} · {{count}} open window",
+    "openWindows_other": "{{date}} · {{count}} open windows",
+    "intents": {
+      "create": "Create",
+      "move": "Move",
+      "delete": "Delete",
+      "summarize": "Summarize",
+      "preference": "Preferences",
+      "clarify": "Clarify"
     }
   },
   "app": {
@@ -171,7 +203,10 @@
     "taskSaved": "Task saved",
     "preferencesDate": "Preference answers use the requested date, or today when no date is supplied.",
     "project": "Project",
-    "context": "Required context"
+    "context": "Required context",
+    "agentNotice": "The agent can only draft. Nothing changes until you approve.",
+    "proposalCount_one": "{{count}} pending",
+    "proposalCount_other": "{{count}} pending"
   },
   "days": {
     "1": "Mon",
@@ -252,6 +287,7 @@
     "tag_coding": "Tag: coding",
     "tag_exercise": "Tag: exercise",
     "tag_personal": "Tag: personal",
-    "tag_other": "Tag: other"
+    "tag_other": "Tag: other",
+    "already_submitted": "The agent already submitted an interpretation for this request."
   }
 }

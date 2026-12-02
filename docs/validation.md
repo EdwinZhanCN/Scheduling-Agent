@@ -89,6 +89,22 @@ The configured credential and common encodings were checked against every Git ob
 
 `.env.local` has mode `600`, is ignored and has never appeared in reachable Git history; `.env.example` has an empty API-key value. The ignore rules now cover all `.env.*` variants except that sample. Databases, screenshots and test traces remain local. Sanitized audit results are retained in `artifacts/pr-secret-audit.json`; the full pre-PR verification passed all 91 tests plus formatting, lint, types and production compilation (`artifacts/pr-verify.log`). This is a check of the reviewed repository and artifacts, not a claim about unrelated copies or conversations.
 
+## pi agent and streamed panel — 2026-12-01
+
+This section covers the change described in [the pi agent decision](../.agents/decisions/2026-12-01-pi-agent-streaming.md). The scope is limited to what is listed below.
+
+- `pnpm verify` passes with **103 tests**, formatting, lint, types and production compilation. The new tests are:
+  - six faux-provider agent tests: tool flow, a blocked second submission, correction of an invalid submission, a run that never submits, provider failure, and a failed reply turn;
+  - two free-window domain tests;
+  - two panel render tests for the streamed turn and the suggestions.
+- The existing service tests run unchanged through `interpreterRunner`.
+- **Real DeepSeek, two browser requests** through the development server, using a copy of the local database:
+  - English: "45 minutes of study on Thursday, not before 14:00 and finish by 17:00". The agent called `find_free_time` and then `submit_interpretation`. A pending 14:00–14:45 proposal appeared with the expected constraints and a streamed reply that described it as awaiting approval.
+  - Chinese: 周五下午…四点前结束. The run produced a pending 12:00–13:00 proposal with latest finish 16:00 and a Chinese reply.
+  - Each run took about 4 seconds end to end. There were no browser errors.
+- **Browser approval path, with no model calls**, on the same database copy: reject, then approve, then reload. Saved events went from 1 to 2. Rejected and approved statuses persisted. The mobile agent drawer opened. There were no browser errors.
+- **Not rerun:** the 18-case live acceptance suite, the 9-case Fall replay and the Playwright suites. Both scripts now record agent runs through `scripts/recording-runner.ts`, and their `calls` count now counts agent runs, not single model requests. `e2e/workspace.spec.ts` and the Fall browser suite use fixed November 2026 dates that are now in the past, and they expect a locally installed Chrome. They need date updates before they can serve as evidence again.
+
 ## Limits
 
-These are constructed, author-side functional checks, not an independent human evaluation or statistical reliability estimate. DeepSeek's model alias is not a pinned upstream revision. The 30-case deterministic grid is not the previously proposed 30-scenario/two-paraphrase held-out LLM study. General natural-language completeness and task summaries/tags still require review. Cross-device deployment, external calendars, multi-user access, recurring events, local-model/edge operation, training and distillation have not been implemented or validated.
+These are constructed, author-side functional checks, not an independent human evaluation or statistical reliability estimate. DeepSeek's model alias is not a pinned upstream revision. The 30-case deterministic grid is not the previously proposed 30-scenario/two-paraphrase held-out LLM study. General natural-language completeness and task summaries/tags still require review. The agent's free-form reply is model text grounded in tool results; the proposal card, constraints and evidence remain the authoritative record. Cross-device deployment, external calendars, multi-user access, recurring events, local-model/edge operation, training and distillation have not been implemented or validated.

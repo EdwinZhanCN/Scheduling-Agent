@@ -245,6 +245,57 @@ export function validateSlot(
   return [...new Set(issues)]
 }
 
+/**
+ * Free wall-clock windows on one date, using the same hard checks as slot search
+ * (availability, working days, existing events, hard preferences, current time).
+ * Read-only: callers may describe these windows but never write from them.
+ */
+export function freeWindows(
+  date: string,
+  context: Context,
+  ignoreEventId: string | null = null,
+): { start: string; end: string }[] {
+  const windows: { start: string; end: string }[] = []
+  const block: Constraints = {
+    date,
+    durationMinutes: 5,
+    earliestStart: null,
+    latestEnd: null,
+    exactStart: null,
+  }
+  let open: number | null = null
+  let reach = 0
+  const close = () => {
+    if (open !== null) windows.push({ start: clock(open), end: clock(reach) })
+    open = null
+  }
+  const first = minutes(context.settings.dayStart)
+  const last = minutes(context.settings.dayEnd)
+  for (let start = first; start + 5 <= last; start += 5) {
+    let free = false
+    try {
+      free =
+        validateSlot(
+          {
+            start: instant(date, clock(start), context.settings.timezone),
+            end: instant(date, clock(start + 5), context.settings.timezone),
+          },
+          block,
+          context,
+          ignoreEventId,
+        ).length === 0
+    } catch {
+      free = false
+    }
+    if (free) {
+      open ??= start
+      reach = start + 5
+    } else close()
+  }
+  close()
+  return windows
+}
+
 export type Plan =
   | { ok: false; codes: string[] }
   | {

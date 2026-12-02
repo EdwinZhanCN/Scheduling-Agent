@@ -2,7 +2,7 @@
 
 A Fall 2026 course project for **CSCI 4150 – Introduction to Artificial Intelligence** at **Rensselaer Polytechnic Institute (RPI)**.
 
-Scheduling Agent is a local, single-user calendar assistant. Ask it to create, move, or delete an event in English or Chinese. DeepSeek interprets the request, and scheduling rules check availability and conflicts. Calendar changes are saved to SQLite only after you approve them.
+Scheduling Agent is a local, single-user calendar assistant. Ask it to create, move, or delete an event in English or Chinese. A pi agent running on DeepSeek reads your free time and preferences, interprets the request, and streams its reply while deterministic scheduling rules check availability and conflicts. Calendar changes are saved to SQLite only after you approve them.
 
 ## Run locally
 

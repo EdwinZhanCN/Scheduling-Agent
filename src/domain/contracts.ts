@@ -204,6 +204,25 @@ export type Proposal = {
   resolvedAt: string | null
   issues: string[]
 }
+export const agentToolNames = [
+  'find_free_time',
+  'read_preferences',
+  'submit_interpretation',
+] as const
+export type AgentToolName = (typeof agentToolNames)[number]
+export type Json =
+  string | number | boolean | null | Json[] | { [key: string]: Json }
+export type JsonObject = { [key: string]: Json }
+/** One visible agent tool call. Inputs/outputs are display data, never write authority. */
+export type AgentStep = {
+  id: string
+  tool: AgentToolName
+  state:
+    'input-streaming' | 'input-available' | 'output-available' | 'output-error'
+  input: JsonObject
+  output?: JsonObject
+  error?: string
+}
 export type Message = {
   id: string
   role: 'user' | 'assistant'
@@ -215,7 +234,15 @@ export type Message = {
   requestTurns?: string[]
   createdAt: string
   evidence?: { supporting: Evidence[]; excluded: Evidence[] }
+  steps?: AgentStep[]
 }
+/** Server-to-browser events for one streamed agent request. */
+export type ChatEvent =
+  | { type: 'accepted'; message: Message }
+  | { type: 'text'; delta: string }
+  | { type: 'step'; step: AgentStep }
+  | { type: 'done'; snapshot: Snapshot }
+  | { type: 'failed'; code: string }
 export type Snapshot = {
   settings: Settings
   settingsRevision: number
